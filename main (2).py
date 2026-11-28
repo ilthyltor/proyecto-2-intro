@@ -1,4 +1,5 @@
 import pygame
+import random
 
 anchoPanel = 190
 altoBarra = 50
@@ -134,7 +135,36 @@ def dibujar(ventana, fuente, fuentePequena, matriz, tamaño, seleccionado, mensa
             nombre, codigo = elementos[n]
             dibujar_elemento(ventana, fuentePequena, nombre, codigo, rect, seleccionado == codigo)
 
+def dentro_de_limites(x, y, tamaño):
+    return 0 <= x < tamaño and 0 <= y < tamaño
 
+def actualizar_matriz(matriz, tamaño):
+    nueva = [fila[:] for fila in matriz]
+
+    for y in range(tamaño - 1, -1, -1):
+        for x in range(tamaño):
+            codigo = matriz[y][x]
+            #----------------------Acá van los comportamientos de cada bloque que lo necesite-------
+            #Arena (código 1, cae si no tiene nada debajo)
+            if codigo == 1:
+                #Deja caer la arena
+                if dentro_de_limites(x, y + 1, tamaño) and nueva[y + 1][x] == 0:
+                    debajo = nueva[y + 1][x]
+                    nueva[y + 1][x] = 1
+                    nueva[y][x] = debajo
+                #Deja que la arena se rezbale por los bordes (hace como un reloj de arena)
+                else:
+                    direccion = [-1, 1]
+                    random.shuffle(direccion)
+                    for dx in direccion:
+                        nx, ny = x + dx, y + 1
+                        if dentro_de_limites(nx, ny, tamaño) and nueva[ny][nx] == 0:
+                            nueva[ny][nx] = 1
+                            nueva[y][x] = 0
+                            break
+    return nueva
+
+#-----------------------------------ESTE CÓDIGO CORRE EL JUEGO-------------------------------------
 def ejecutar():
     pygame.init()
     pygame.display.set_caption("Proyecto II")
@@ -151,7 +181,8 @@ def ejecutar():
     dibujando = False
     mensaje = "El mundo comienza lleno de aire."
     abierto = True
-
+    contador = 0
+    
     while abierto:
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
@@ -222,6 +253,13 @@ def ejecutar():
             elif evento.type == pygame.MOUSEBUTTONUP and evento.button == 1:
                 dibujando = False
                 
+            elif not menuAbierto:
+                matriz = actualizar_matriz(matriz, tamaño)
+            
+        contador += 1
+        if not menuAbierto and contador % 2 == 0:
+            matriz = actualizar_matriz(matriz, tamaño)
+              
         dibujar(ventana, fuente, fuentePequena, matriz, tamaño, seleccionado, mensaje, grupo, menuAbierto)
         
         pygame.display.flip()
