@@ -13,21 +13,23 @@ yMenu = yElementos + porGrupo * 42 #botón que abre el menú emergente
 colores = {
     0: (238, 240, 243),  # Aire
     1: (211, 177, 111),  # Arena
-    2: (55, 133, 220),   # Agua
-    3: (112, 119, 130),  # Piedra
-    4: (90, 70, 50),  # Tierra
+    2: (112, 119, 130),  # Piedra
+    3: (90, 70, 50),  # Tierra
+    4: (55, 133, 220),   # Agua
     5: (200, 120, 40),  # Fuego
-    6: (220, 200, 170),  # Semilla
-    7: (170, 210, 40),  # Pasto
-    8: (70, 170, 70),  # Planta1
-    9: (40, 140, 40),  # Planta2
-    10: (10, 110, 10), # Planta3
-    11: (120, 60, 120), # Animal
+    6: (120, 60, 120), # Animal
+    7: (160, 100, 160),  # Animal bebé
+    8: (220, 200, 170),  # Semilla
+    9: (70, 170, 70),  # Planta1
+    10: (40, 140, 40),  # Planta2
+    11: (10, 110, 10), # Planta3
+    12: (170, 210, 40),  # Pasto
 }
 
-elementos = [("Aire", 0), ("Arena", 1), ("Agua", 2), ("Piedra", 3),
-             ("Tierra", 4), ("Fuego", 5), ("Semilla", 6), ("Pasto", 7),
-             ("Planta1", 8), ("Planta2", 9), ("Planta3", 10), ("Animal", 11)]
+elementos = [("Aire", 0), ("Arena", 1), ("Piedra", 2),("Tierra", 3),
+             ("Agua", 4), ("Fuego", 5),("Animal", 6), ("Animal bebé", 7),
+             ("Semilla", 8), ("Planta1", 9), ("Planta2", 10), ("Planta3", 11),
+             ("Pasto", 12)]
 
 anchoBoton = 130
 rectsMenu = []
@@ -88,9 +90,12 @@ def dibujar(ventana, fuente, fuentePequena, matriz, tamaño, seleccionado, mensa
     ventana.blit(fuente.render("Herramientas", True, (245, 246, 249)), (14, 65))
     # Los 4 elementos del grupo actual
     for i in range(porGrupo):
-        nombre, codigo = elementos[grupo * porGrupo + i]
-        rect = pygame.Rect(12, yElementos + i * 42, anchoPanel - 24, 34)
-        dibujar_elemento(ventana, fuentePequena, nombre, codigo, rect, seleccionado == codigo)
+        if i == 12:
+            print("no elegible")
+        else:
+            nombre, codigo = elementos[grupo * porGrupo + i]
+            rect = pygame.Rect(12, yElementos + i * 42, anchoPanel - 24, 34)
+            dibujar_elemento(ventana, fuentePequena, nombre, codigo, rect, seleccionado == codigo)
 
     # Botón que abre el menú
     dibujar_boton(ventana, fuentePequena, "Menú  (" + str(grupo + 1) + "/3)",
@@ -157,8 +162,12 @@ def ejecutar():
                 if evento.button == 1:
                     for n, rect in enumerate(rectsMenu):
                         if rect.collidepoint(evento.pos):
-                            grupo = n // porGrupo
-                            seleccionado = elementos[n][1]
+                            nombre, codigo = elementos[n]
+                            if nombre == "Pasto" or codigo == 12:
+                                mensaje = "No se puede elegir Pasto."
+                            else:
+                                grupo = n // porGrupo
+                                seleccionado = codigo
                             break
                 menuAbierto = False
 
@@ -170,7 +179,11 @@ def ejecutar():
                     yBase = yMenu + 56
 
                     if yElementos <= y < yElementos + porGrupo * 42:
-                        seleccionado = elementos[grupo * porGrupo + (y - yElementos) // 42][1]
+                        nombre, codigo = elementos[grupo * porGrupo + (y - yElementos) // 42]
+                        if nombre == "Pasto" or codigo == 12:
+                            mensaje = "No se puede elegir Pasto."
+                        else:
+                            seleccionado = codigo
 
                     elif rectBotonMenu.collidepoint(evento.pos):
                         menuAbierto = True
