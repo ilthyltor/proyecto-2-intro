@@ -1,5 +1,6 @@
 import pygame
 import random
+import os
 
 anchoPanel = 190
 altoBarra = 50
@@ -85,6 +86,64 @@ def dibujar_elemento(ventana, fuentePequena, nombre, codigo, rect, activo):
     imagen = fuentePequena.render(nombre, True, (245, 246, 249))
     ventana.blit(imagen, (rect.x + 38, rect.y + (rect.height - imagen.get_height()) // 2))
     
+#Texturas de celdas
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+TEXTURAS_DIR = os.path.join(BASE_DIR, "assets", "texturas")
+ARCHIVOS_TEXTURA = {0: "aire.png",
+    1: "Arena.png",
+    2: "Piedra.png",
+    3: "Tierra.png",
+    4: ["AguaProfunda1.png","AguaProfunda2.png"],
+    5: ["Fuego1.png","Fuego2.png"],
+    6: "Zorro.png",
+    7: "ZorroCría.png",
+    8: "Semilla.png",
+    9: "Planta1.png",
+    10: "Planta2.png",
+    11: "Planta3.png",
+    12: "Pasto.png",
+    13: ["AguaProfunda1.png","AguaProfunda2.png"],
+    14: ["AguaSuperficialNiv1a.png","AguaSuperficialNiv1b.png"],
+    15: ["AguaSuperficialNiv2a.png","AguaSuperficialNiv2b.png"],
+    16: ["AguaSuperficialNiv3a.png","AguaSuperficialNiv3b.png"],
+    17: ["AguaSuperficialNiv4a.png","AguaSuperficialNiv4b.png"],
+    18: ["AguaDerecha1.png","AguaDerecha2.png"],
+    19: ["AguaIzquierda1.png","AguaIzquierda2.png"],
+    }
+
+def _cargar_o_color(ruta_o_lista, tamaño_celda, color_respaldo):
+    def _una_imagen(nombre_archivo):
+        ruta = os.path.join(TEXTURAS_DIR, nombre_archivo)
+        if os.path.exists(ruta):
+            img = pygame.image.load(ruta).convert_alpha()
+            return pygame.transform.scale(img, (tamaño_celda, tamaño_celda))
+        print("NO ENCONTRADA:", ruta)
+        surf = pygame.Surface((tamaño_celda, tamaño_celda))
+        surf.fill(color_respaldo)
+        return surf
+
+    if isinstance(ruta_o_lista, list):
+        return [_una_imagen(arch) for arch in ruta_o_lista]
+    return _una_imagen(ruta_o_lista)
+
+    if isinstance(ruta_o_lista, list):
+        return [_una_imagen(arch) for arch in ruta_o_lista]
+    return _una_imagen(ruta_o_lista)
+
+
+def cargar_texturas(tamaño_celda, colores_respaldo, ARCHIVOS_TEXTURA):
+    texturas = {}
+    for codigo, entrada in ARCHIVOS_TEXTURA.items():
+        respaldo = colores_respaldo.get(codigo, (255, 0, 255))
+        texturas[codigo] = _cargar_o_color(entrada, tamaño_celda, respaldo)
+    return texturas
+
+def obtener_textura_celda(texturas, codigo, frame=0):
+    entrada = texturas.get(codigo)
+    if isinstance(entrada, list):
+        return entrada[frame % len(entrada)]
+    return entrada
+
 def obtener_celda(posicion, tamaño):
     x = (posicion[0] - anchoPanel) // tamañoCelda
     y = (posicion[1] - altoBarra) // tamañoCelda
@@ -94,7 +153,7 @@ def obtener_celda(posicion, tamaño):
         return None
     return x, y
 
-def dibujar(ventana, fuente, fuentePequena, matriz, tamaño, seleccionado, mensaje, grupo, menuAbierto):
+def dibujar(ventana, fuente, fuentePequena, matriz, tamaño, seleccionado, mensaje, grupo, menuAbierto, texturas, frame):
     ventana.fill((24, 28, 37))
     pygame.draw.rect(ventana, (37, 44, 57), (0, 0, ventana.get_width(), altoBarra))
     ventana.blit(fuente.render("SANDBOX", True, (245, 246, 249)), (14, 14))
@@ -108,7 +167,7 @@ def dibujar(ventana, fuente, fuentePequena, matriz, tamaño, seleccionado, mensa
             nombre, codigo = elementos[grupo * porGrupo + i]
             rect = pygame.Rect(12, yElementos + i * 42, anchoPanel - 24, 34)
             dibujar_elemento(ventana, fuentePequena, nombre, codigo, rect, seleccionado == codigo)
-
+    
     # Botón que abre el menú
     dibujar_boton(ventana, fuentePequena, "Menú  (" + str(grupo + 1) + "/3)",
                   rectBotonMenu, menuAbierto)
@@ -125,18 +184,25 @@ def dibujar(ventana, fuente, fuentePequena, matriz, tamaño, seleccionado, mensa
     ventana.blit(fuentePequena.render("Clic izquierdo: dibujar", True, (177, 188, 204)), (15, 472))
     ventana.blit(fuentePequena.render("Clic derecho: borrar", True, (177, 188, 204)), (15, 494))
 
-    for y in range(tamaño):
-        for x in range(tamaño):
-            codigo = matriz[y][x]
-            rectangulo = (anchoPanel + x * tamañoCelda,
-                          altoBarra + y * tamañoCelda,
-                          tamañoCelda, tamañoCelda)
-            pygame.draw.rect(ventana, colores[codigo], rectangulo)
-            pygame.draw.rect(ventana, (205, 210, 218), rectangulo, 1)
-
     if mensaje != "":
         imagenMensaje = fuentePequena.render(mensaje, True, (31, 35, 42))
         ventana.blit(imagenMensaje, (anchoPanel + 8, altoBarra + tamaño * tamañoCelda + 8))
+    
+    #Para las texturas
+    for y in range(tamaño):
+        for x in range(tamaño):
+            codigo = matriz[y][x]
+            px = anchoPanel + x * tamañoCelda
+            py = altoBarra + y * tamañoCelda
+
+            tex = obtener_textura_celda(texturas, codigo, frame)
+            if tex is not None:
+                ventana.blit(tex, (px, py))
+            else:
+                pygame.draw.rect(ventana, colores[codigo], (px, py, tamañoCelda, tamañoCelda))
+            if codigo in (14, 15):
+                print(f"({x},{y}) codigo={codigo} frame={frame} -> {ARCHIVOS_TEXTURA[codigo][frame % 2]}")
+            pygame.draw.rect(ventana, (205, 210, 218), (px, py, tamañoCelda, tamañoCelda), 1)
     
     # Menú emergente: se dibuja de último para quedar encima de todo
     if menuAbierto:
@@ -202,9 +268,9 @@ def puede_recibir_agua(codigo):
 def buscar_destino(nueva, x, y, tamaño, puede_unirse, direcciones=(-1, 1), puede_hueco=True):
     #Busca a los lados (direcciones), en la fila y, lo más cercano entre:
     #  - una caída: celda de aire que tiene aire debajo
-    #  - un hueco: aire bajo un techo sólido, al que el agua entra por el lado (si puede_hueco)
-    #  - un bloque de agua que pueda recibir más (solo si puede_unirse)
-    #El camino hasta ahí debe estar libre (solo aire).
+    #  - un hueco: aire bajo un techo sólido, al que el agua entra por el lado
+    #  - un bloque de agua que pueda recibir más
+    #El camino hasta ahí debe estar libre.
     #Devuelve (dirección, distancia, tipo) con tipo "caida", "hueco" o "agua",
     #o (0, 0, None) si no hay nada alcanzable.
     encontrados = {}
@@ -414,6 +480,7 @@ def ejecutar():
     tamaño = 20
     matriz = crear_matriz(tamaño)
     ventana = pygame.display.set_mode(tamaño_ventana(tamaño))
+    texturas = cargar_texturas(tamañoCelda, colores, ARCHIVOS_TEXTURA)
     reloj = pygame.time.Clock()
     fuente = pygame.font.SysFont("Arial", 18)
     fuentePequena = pygame.font.SysFont("Arial", 15)
@@ -424,7 +491,10 @@ def ejecutar():
     mensaje = "El mundo comienza lleno de aire."
     abierto = True
     contador = 0
-
+    tiempo_anim = 0.0
+    intervalo_anim = 0.35
+    frame = 0
+    
     while abierto:
         dt = reloj.tick(fps) / 1000.0
 
@@ -505,7 +575,15 @@ def ejecutar():
                 
             matriz = actualizar_matriz(matriz, tamaño, permitir_crecimiento=toca_crecer)
 
-        dibujar(ventana, fuente, fuentePequena, matriz, tamaño, seleccionado, mensaje, grupo, menuAbierto)
+        tiempo_anim += dt
+        if tiempo_anim >= intervalo_anim:
+            tiempo_anim -= intervalo_anim
+            frame = 1 - frame
+            
+        dibujar(
+            ventana, fuente, fuentePequena, matriz, tamaño,
+            seleccionado, mensaje, grupo, menuAbierto, texturas, frame
+        )
         pygame.display.flip()
         
     pygame.quit()
