@@ -350,10 +350,10 @@ def guardar_mapa(matriz, tamaño):
                  0: "Aire", 1: "Arena", 2: "Agua", 3: "Piedra", 4: "Tierra",
                  5: "Fuego", 6: "Semilla", 7: "Pasto", 8: "Planta etapa 1",
                  9: "Planta etapa 2", 10: "Planta etapa 3", 11: "Animal terrestre",
-                 13: "Agua profunda", 14: "Agua superficial 1",
+                 12: "Planta etapa 1 fase 2", 13: "Agua profunda", 14: "Agua superficial 1",
                  15: "Agua superficial 2", 16: "Agua superficial 3",
                  17: "Agua superficial 4", 18: "Agua fluye derecha",
-                 19: "Agua fluye izquierda"}.items()},
+                 19: "Agua fluye izquierda", 20:"Planta etapa 1 fase 3", 21:"Planta etapa 2 fase 2"}.items()},
              "fuego_sobre_tierra": [list(p) for p in sorted(fuego_sobre_tierra)]}
     with open(ruta, "w", encoding="utf-8") as archivo:
         archivo.write('{"version": 2, "tamaño": ' + str(tamaño) + ', "codigos": ')
