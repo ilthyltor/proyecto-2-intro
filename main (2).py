@@ -21,7 +21,7 @@ yElementos = 98 #donde empiezan los botones de elementos
 yMenu = yElementos + porGrupo * 42 #botón que abre el menú emergente
 
 colores = {
-    0: (238, 240, 243),  # Aire
+    0: (170, 200, 220),  # Aire
     1: (211, 177, 111),  # Arena
     2: (55, 133, 220),   # Agua
     3: (112, 119, 130),  # Piedra
@@ -163,7 +163,7 @@ def cargar_texturas(tamaño_celda, colores_respaldo, ARCHIVOS_TEXTURA):
     for codigo, entrada in ARCHIVOS_TEXTURA.items():
         if codigo == 0:
             continue  # El aire se pinta como fondo y no requiere textura por celda.
-        respaldo = colores_respaldo.get(codigo, (255, 0, 255))
+        respaldo = colores_respaldo.get(codigo, (255, 255, 255))
         texturas[codigo] = _cargar_o_color(entrada, tamaño_celda, respaldo)
     return texturas
 
