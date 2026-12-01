@@ -51,12 +51,13 @@ La ayuda de las teclas también aparece en la barra superior. El panel se organi
 | 6 | Semilla |
 | 7 | Pasto, generado y no seleccionable |
 | 8, 9, 10 | Planta: etapas 1, 2 y 3 |
+|12, 220, 21| Planta: etapa 1: fase 2 y 3 y etapa 2: fase 2 |
 | 11 | Animal terrestre (zorro) |
 | 13 | Agua profunda |
 | 14, 15, 16, 17 | Agua superficial: niveles 1 a 4 |
 | 18, 19 | Agua que fluye a la derecha o a la izquierda |
 
-El código 12 queda sin asignar. Los estados de agua 13–19 son extensiones internas documentadas y se preservan en la matriz al guardar. Los mapas creados con el formato anterior (versión 1) se convierten al mapeo oficial al cargarlos.
+Los estados de agua 13–19 y los de la planta 12, 20 y 21 son extensiones internas documentadas y se preservan en la matriz al guardar. Los mapas creados con el formato anterior (versión 1) se convierten al mapeo oficial al cargarlos.
 
 ## 4. Reglas de simulación
 
