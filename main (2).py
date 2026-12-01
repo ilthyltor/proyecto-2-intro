@@ -33,6 +33,7 @@ colores = {
     9: (40, 140, 40),  # Planta2
     10: (10, 110, 10), # Planta3
     11: (120, 60, 120), # Animal
+    12: (60, 20, 50),  # Planta1fase2
     13: (18, 58, 138),  # Agua Profunda
     14: (147, 197, 253),  # Agua Superficial Niv 1
     15: (96, 165, 250),  # Agua Superficial Niv 2
@@ -40,6 +41,8 @@ colores = {
     17: (37, 99, 235),  # Agua Superficial Niv 4
     18: (29, 155, 240),  # Agua Fluye Derecha
     19: (56, 189, 248),  # Agua Fluye Izquierda
+    20: (70, 120, 60), #Planta1fase3
+    21: (50, 120, 40), #Planta2fase2
     }
 
 elementos = [("Aire", 0), ("Arena", 1), ("Agua", 2), ("Piedra", 3),
@@ -128,6 +131,7 @@ ARCHIVOS_TEXTURA = {0: "aire.png",
     9: "Planta2.png",
     10: "Planta3.png",
     11: ["Zorro.png", "ZorroIzquierda.png"],
+    12: "Planta1fase2.png",
     13: ["AguaProfunda1.png","AguaProfunda2.png"],
     14: ["AguaSuperficialNiv1a.png","AguaSuperficialNiv1b.png"],
     15: ["AguaSuperficialNiv2a.png","AguaSuperficialNiv2b.png"],
@@ -135,6 +139,8 @@ ARCHIVOS_TEXTURA = {0: "aire.png",
     17: ["AguaSuperficialNiv4a.png","AguaSuperficialNiv4b.png"],
     18: ["AguaDerecha1.png","AguaDerecha2.png"],
     19: ["AguaIzquierda1.png","AguaIzquierda2.png"],
+    20: "Planta1fase3.png",
+    21: "Planta2fase2.png",
     }
 
 def _cargar_o_color(ruta_o_lista, tamaño_celda, color_respaldo):
@@ -277,7 +283,7 @@ def aplicar_pincel(matriz, tamaño, x, y, codigo, pincel):
             nx, ny = x + dx, y + dy
             if dentro_de_limites(nx, ny, tamaño):
                 anterior = matriz[ny][nx]
-                if codigo == 5 and anterior in (6, 7, 8, 9, 10):
+                if codigo == 5 and anterior == 7:
                     fuego_sobre_tierra.add((nx, ny))
                 elif anterior == 5:
                     fuego_sobre_tierra.discard((nx, ny))
@@ -496,6 +502,36 @@ def maximo_unidades(nueva, x, y):
         return 5
     return 4
 
+def unir_agua(nueva, tamaño):
+    # Vertical: de abajo hacia arriba
+    for y in range(tamaño - 2, -1, -1):
+        for x in range(tamaño):
+            arriba, abajo = nueva[y][x], nueva[y + 1][x]
+            if arriba not in unidades_agua or abajo not in unidades_agua:
+                continue
+            ua, ub = unidades_agua[arriba], unidades_agua[abajo]
+            if ub < 4:                       # el de abajo absorbe
+                mover = min(4 - ub, ua)
+                ub += mover
+                ua -= mover
+                nueva[y + 1][x] = estado_por_unidades[ub]
+                nueva[y][x] = estado_por_unidades[ua] if ua > 0 else 0
+            elif ub == 4 and nueva[y][x] != 0:   # agua encima: Profunda
+                nueva[y + 1][x] = AguaProfunda
+
+    # Horizontal: dos bloques apoyados cuya suma cabe en Nivel 4 se funden
+    for y in range(tamaño):
+        for x in range(tamaño - 1):
+            a, b = nueva[y][x], nueva[y][x + 1]
+            if a in unidades_agua and b in unidades_agua:
+                if not (esta_apoyada(nueva, tamaño, x, y) and
+                        esta_apoyada(nueva, tamaño, x + 1, y)):
+                    continue
+                total = unidades_agua[a] + unidades_agua[b]
+                if total <= 4 and a != AguaProfunda and b != AguaProfunda:
+                    nueva[y][x + 1] = estado_por_unidades[total]
+                    nueva[y][x] = 0
+                    
 def limitar_profundidad(nueva, tamaño):
     #Un bloque Profunda sin agua encima se devuelve a Nivel 4
     for y in range(tamaño):
@@ -582,10 +618,11 @@ def actualizar_matriz(matriz, tamaño, permitir_crecimiento=False):
                         if not dentro_de_limites(nx, ny, tamaño):
                             continue
                         victima = nueva[ny][nx]
-                        if victima in (6, 7, 8, 9, 10) and random.random() < 0.35:
+                        if victima in (6, 7, 8, 9, 10, 12, 20, 21) and random.random() < 0.35:
                             nueva[ny][nx] = 5
                             edad_fuego[(nx, ny)] = 0
-                            fuego_sobre_tierra.add((nx, ny))
+                            if victima == 7:
+                                fuego_sobre_tierra.add((nx, ny))
                 continue
             #El animal cae, patrulla, puede subir un escalón y come plantas; fuego lo elimina.
             if codigo == 11:
@@ -617,7 +654,7 @@ def actualizar_matriz(matriz, tamaño, permitir_crecimiento=False):
                         puede_avanzar = (destino_valido and
                             (ny == tamaño - 1 or (nueva[ny + 1][nx] != 0 and not es_agua(nueva[ny + 1][nx]))))
                         if puede_avanzar and not es_agua(nueva[ny][nx]):
-                            nueva[y][nx] = 11
+                            nueva[ny][nx] = 11
                             nueva[y][x] = 0
                             direccion_animales.pop((x, y), None)
                             direccion_animales[(nx, ny)] = dx
@@ -637,17 +674,24 @@ def actualizar_matriz(matriz, tamaño, permitir_crecimiento=False):
                     nueva[y][x] = 8
                 continue
             #Plantas: las etapas caen si pierden apoyo y las nuevas crecen hacia arriba.
-            if codigo in (8, 9, 10):
+            if codigo in (8, 9, 10, 12, 20, 21):
                 if dentro_de_limites(x, y + 1, tamaño) and nueva[y + 1][x] == 0:
                     nueva[y + 1][x] = codigo
                     nueva[y][x] = 0
                     movida[y + 1][x] = True
                 elif codigo in (8, 9) and permitir_crecimiento and y > 0 and nueva[y - 1][x] == 0 and random.random() < probabilidad_crecimiento:
-                    nueva[y - 1][x] = codigo + 1
-                    movida[y - 1][x] = True
+                    if codigo == 8:
+                        nueva[y - 1][x] = codigo + 1
+                        movida[y - 1][x] = True
+                        nueva[y][x] = 12
+                    if codigo == 9:
+                        nueva[y - 1][x] = codigo + 1
+                        movida[y - 1][x] = True
+                        nueva[y][x] = 21
+                        nueva[y+1][x] = 20
                 continue
             #La tierra se transforma en pasto al recibir agua.
-            if codigo == 4 and permitir_crecimiento and celda_mojada(nueva, tamaño, x, y):
+            if codigo == 4 and permitir_crecimiento and celda_mojada(nueva, tamaño, x, y) and random.random()> probabilidad_crecimiento:
                 nueva[y][x] = 7
                 continue
             #Arena (código 1, cae si no tiene nada debajo)
@@ -678,18 +722,18 @@ def actualizar_matriz(matriz, tamaño, permitir_crecimiento=False):
                 if not es_agua(actual):
                     continue
 
-                # 1. Caer hacia abajo si hay aire (0)
+                #Caer hacia abajo si hay aire (0)
                 if dentro_de_limites(x, y + 1, tamaño) and nueva[y + 1][x] == 0:
                     nueva[y + 1][x] = actual
                     nueva[y][x] = 0
                     movida[y + 1][x] = True
                     continue
 
-                # 2. No puede caer: va hacia lo más cercano, sea una caída (aire con aire debajo),
-                #    un hueco (aire bajo un techo sólido, se llena de agua y el aire sale)
-                #    o un bloque de agua que pueda recibir más (que no sea Nivel 4 ni Profunda).
-                #    Solo el agua de 1 unidad puede unirse a otro bloque; los bloques con más nivel
-                #    se quedan quietos y reciben (así no se pierde el nivel acumulado).
+                #No puede caer: va hacia lo más cercano, sea una caída (aire con aire debajo),
+                #un hueco (aire bajo un techo sólido, se llena de agua y el aire sale)
+                #o un bloque de agua que pueda recibir más (que no sea Nivel 4 ni Profunda).
+                #Solo el agua de 1 unidad puede unirse a otro bloque; los bloques con más nivel
+                #se quedan quietos y reciben (así no se pierde el nivel acumulado).
                 se_une = actual in (AguaSuperficialNiv1, AguaFluyeIzquierda, AguaFluyeDerecha)
                 #El agua que está en un hueco (bajo un techo sólido) se queda ahí
                 if se_une and y > 0 and nueva[y - 1][x] != 0 and not es_agua(nueva[y - 1][x]):
@@ -720,7 +764,7 @@ def actualizar_matriz(matriz, tamaño, permitir_crecimiento=False):
                         nueva[y][x] = bajar_nivel_agua(actual)   #suelta 1 unidad y conserva el resto
                     continue
 
-                # 3. Nada alcanzable: se queda quieta
+                #Nada alcanzable: se queda quieta
                 if actual in (AguaFluyeIzquierda, AguaFluyeDerecha):
                     actual = AguaSuperficialNiv1
                     nueva[y][x] = actual
@@ -729,6 +773,7 @@ def actualizar_matriz(matriz, tamaño, permitir_crecimiento=False):
                 # no aumenta el nivel por sí sola para evitar crear agua en cada ciclo.
                     
     nivelar_agua(nueva, tamaño)
+    unir_agua(nueva, tamaño)
     limitar_profundidad(nueva, tamaño)
     return nueva
 
