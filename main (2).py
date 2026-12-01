@@ -9,7 +9,6 @@ tamañoCelda = 20
 fps = 60
 
 #Variables para tickspeed
-acumulador_tiempo = 0.0
 intervalo_crecimiento = 0.5
 probabilidad_crecimiento = 0.30
 edad_fuego = {}
@@ -44,7 +43,7 @@ colores = {
     }
 
 elementos = [("Aire", 0), ("Arena", 1), ("Agua", 2), ("Piedra", 3),
-             ("Tierra", 4), ("Fuego", 5), ("Semilla", 6), ("Pasto", 7),
+             ("Tierra", 4), ("Fuego", 5), ("Semilla", 6),
              ("Planta1", 8), ("Planta2", 9), ("Planta3", 10), ("Animal", 11)]
 
 anchoBoton = 130
@@ -76,7 +75,7 @@ def crear_matriz(tamaño):
 def tamaño_ventana(tamaño):
     celda = celda_para_tamaño(tamaño)
     ancho = max(anchoPanel + tamaño * celda, anchoPanel + 3 * (anchoBoton + 8) + 20)
-    alto = max(altoBarra + tamaño * celda + 40, 762)
+    alto = max(altoBarra + tamaño * celda + 40, 660)
     return ancho, alto
 
 def celda_para_tamaño(tamaño):
@@ -128,7 +127,7 @@ ARCHIVOS_TEXTURA = {0: "aire.png",
     8: "Planta1.png",
     9: "Planta2.png",
     10: "Planta3.png",
-    11: "Zorro.png",
+    11: ["Zorro.png", "ZorroIzquierda.png"],
     13: ["AguaProfunda1.png","AguaProfunda2.png"],
     14: ["AguaSuperficialNiv1a.png","AguaSuperficialNiv1b.png"],
     15: ["AguaSuperficialNiv2a.png","AguaSuperficialNiv2b.png"],
@@ -181,11 +180,15 @@ def dibujar(ventana, fuente, fuentePequena, matriz, tamaño, seleccionado, mensa
     ventana.fill((24, 28, 37))
     pygame.draw.rect(ventana, (37, 44, 57), (0, 0, ventana.get_width(), altoBarra))
     ventana.blit(fuente.render("SANDBOX", True, (245, 246, 249)), (14, 14))
+    ventana.blit(fuentePequena.render("P pausa  G cuadrícula  [ ] / rueda: pincel", True, (177, 188, 204)), (120, 18))
     pygame.draw.rect(ventana, (31, 37, 48), (0, altoBarra, anchoPanel, ventana.get_height()))
     ventana.blit(fuente.render("Herramientas", True, (245, 246, 249)), (14, 65))
     # Los 4 elementos del grupo actual
     for i in range(porGrupo):
-        nombre, codigo = elementos[grupo * porGrupo + i]
+        indice_elemento = grupo * porGrupo + i
+        if indice_elemento >= len(elementos):
+            continue
+        nombre, codigo = elementos[indice_elemento]
         rect = pygame.Rect(12, yElementos + i * 42, anchoPanel - 24, 34)
         dibujar_elemento(ventana, fuentePequena, nombre, codigo, rect, seleccionado == codigo)
     
@@ -193,31 +196,30 @@ def dibujar(ventana, fuente, fuentePequena, matriz, tamaño, seleccionado, mensa
     dibujar_boton(ventana, fuentePequena, "Menú  (" + str(grupo + 1) + "/3)",
                   rectBotonMenu, menuAbierto)
     yBase = yMenu + 56
-    dibujar_boton(ventana, fuentePequena, "Reducir matriz (-10)",
-                  (12, yBase, anchoPanel - 24, 36))
-    dibujar_boton(ventana, fuentePequena, "Aumentar matriz (+10)",
-                  (12, yBase + 42, anchoPanel - 24, 36))
+    dibujar_boton(ventana, fuentePequena, "-10",
+                  (12, yBase, 80, 36))
+    dibujar_boton(ventana, fuentePequena, "+10",
+                  (98, yBase, 80, 36))
     dibujar_boton(ventana, fuentePequena, "Limpiar mapa",
-                  (12, yBase +84, anchoPanel - 24, 36))
+                  (12, yBase + 42, anchoPanel - 24, 36))
 
     dibujar_boton(ventana, fuentePequena, "Pincel: " + str(pincel) + " celda(s)",
-                  (12, yBase + 128, anchoPanel - 24, 36))
+                  (12, yBase + 84, anchoPanel - 24, 36))
     dibujar_boton(ventana, fuentePequena, "Relleno rectangular",
-                  (12, yBase + 170, anchoPanel - 24, 36), modo_rectangulo)
-    dibujar_boton(ventana, fuentePequena, "Guardar mapa",
-                  (12, yBase + 212, anchoPanel - 24, 36))
-    dibujar_boton(ventana, fuentePequena, "Cargar mapa",
-                  (12, yBase + 254, anchoPanel - 24, 36))
-    dibujar_boton(ventana, fuentePequena, "Tamaño personalizado",
-                  (12, yBase + 296, anchoPanel - 24, 36))
-    dibujar_boton(ventana, fuentePequena, "Pausar simulación" if not pausado else "Reanudar", 
-                  (12, yBase + 338, anchoPanel - 24, 36), pausado)
+                  (12, yBase + 126, anchoPanel - 24, 36), modo_rectangulo)
+    dibujar_boton(ventana, fuentePequena, "Guardar",
+                  (12, yBase + 168, 80, 36))
+    dibujar_boton(ventana, fuentePequena, "Cargar",
+                  (98, yBase + 168, 80, 36))
+    dibujar_boton(ventana, fuentePequena, "N...",
+                  (12, yBase + 210, 80, 36))
+    dibujar_boton(ventana, fuentePequena, "Pausa" if not pausado else "Seguir", 
+                  (98, yBase + 210, 80, 36), pausado)
     dibujar_boton(ventana, fuentePequena, "Borrador (aire)",
-                  (12, yBase + 380, anchoPanel - 24, 36), seleccionado == 0)
+                  (12, yBase + 252, anchoPanel - 24, 36), seleccionado == 0)
 
     textoTamaño = "Tamaño: " + str(tamaño) + " x " + str(tamaño)
-    ventana.blit(fuentePequena.render(textoTamaño, True, (224, 229, 238)), (15, 742))
-    ventana.blit(fuentePequena.render("P pausa; G muestra cuadrícula", True, (177, 188, 204)), (15, 764))
+    ventana.blit(fuentePequena.render(textoTamaño, True, (224, 229, 238)), (15, 620))
 
     if mensaje != "":
         imagenMensaje = fuentePequena.render(mensaje, True, (245, 246, 249))
@@ -234,7 +236,11 @@ def dibujar(ventana, fuente, fuentePequena, matriz, tamaño, seleccionado, mensa
             px = anchoPanel + x * tamañoCelda
             py = altoBarra + y * tamañoCelda
 
-            tex = obtener_textura_celda(texturas, codigo, frame)
+            if codigo == 11:
+                indice_direccion = 0 if direccion_animales.get((x, y), 1) >= 0 else 1
+                tex = texturas[11][indice_direccion]
+            else:
+                tex = obtener_textura_celda(texturas, codigo, frame)
             if tex is not None:
                 ventana.blit(tex, (px, py))
             else:
@@ -300,13 +306,21 @@ def recortar_estados(matriz, tamaño):
 def confirmar_salida(cambios_pendientes):
     if not cambios_pendientes:
         return True
-    import tkinter as tk
-    from tkinter import messagebox
-    raiz = tk.Tk()
-    raiz.withdraw()
-    respuesta = messagebox.askyesno("Salir", "Hay cambios sin guardar. ¿Quieres salir?", parent=raiz)
-    raiz.destroy()
-    return respuesta
+    raiz = None
+    try:
+        import tkinter as tk
+        from tkinter import messagebox
+        raiz = tk.Tk()
+        raiz.withdraw()
+        return messagebox.askyesno("Salir", "Hay cambios sin guardar. ¿Quieres salir?", parent=raiz)
+    except Exception:
+        return True
+    finally:
+        if raiz is not None:
+            try:
+                raiz.destroy()
+            except Exception:
+                pass
 
 def cambiar_tamaño_ventana(tamaño):
     global tamañoCelda
@@ -401,9 +415,6 @@ AguaFluyeIzquierda=19
 estados_agua = {AguaProfunda, AguaSuperficialNiv1, AguaSuperficialNiv2,
              AguaSuperficialNiv3, AguaSuperficialNiv4, AguaFluyeDerecha,
              AguaFluyeIzquierda}
-nivel_agua = {AguaFluyeDerecha:1, AguaFluyeIzquierda:1, AguaSuperficialNiv1:2, AguaSuperficialNiv2:3,
-             AguaSuperficialNiv3:4, AguaSuperficialNiv4:5, AguaProfunda:6}
-
 def es_agua(codigo):
     return codigo == 2 or codigo in estados_agua
 
@@ -592,7 +603,7 @@ def actualizar_matriz(matriz, tamaño, permitir_crecimiento=False):
                         direccion_animales[(x, y + 1)] = direccion_animales.pop((x, y))
                     continue
                 if permitir_crecimiento:
-                    dx = direccion_animales.get((x, y), random.choice((-1, 1)))
+                    dx = direccion_animales.get((x, y), 1)
                     nx = x + dx
                     if dentro_de_limites(nx, y, tamaño):
                         destino = nueva[y][nx]
@@ -613,6 +624,8 @@ def actualizar_matriz(matriz, tamaño, permitir_crecimiento=False):
                             movida[ny][nx] = True
                         else:
                             direccion_animales[(x, y)] = -dx
+                    else:
+                        direccion_animales[(x, y)] = -dx
                 continue
             #Semillas caen y germinan únicamente sobre pasto.
             if codigo == 6:
@@ -792,7 +805,10 @@ def ejecutar():
                         indice = (y - yElementos) // 42
                         rect_elemento = pygame.Rect(12, yElementos + indice * 42, anchoPanel - 24, 34)
                         if rect_elemento.collidepoint(evento.pos):
-                            nombre, codigo = elementos[grupo * porGrupo + indice]
+                            indice_elemento = grupo * porGrupo + indice
+                            if indice_elemento >= len(elementos):
+                                continue
+                            nombre, codigo = elementos[indice_elemento]
                             if nombre == "Pasto" or codigo == 7:
                                 mensaje = "No se puede elegir Pasto."
                             else:
@@ -800,34 +816,34 @@ def ejecutar():
 
                     elif rectBotonMenu.collidepoint(evento.pos):
                         menuAbierto = True
-                    elif pygame.Rect(12, yBase, anchoPanel - 24, 36).collidepoint(evento.pos) and tamaño > 20:
-                        tamaño -= 10
+                    elif pygame.Rect(12, yBase, 80, 36).collidepoint(evento.pos) and tamaño > 20:
+                        tamaño = max(20, tamaño - 10)
                         matriz = redimensionar_matriz(matriz, tamaño)
                         recortar_estados(matriz, tamaño)
                         ventana, texturas = cambiar_tamaño_ventana(tamaño)
-                        mensaje = "Matriz reducida conservando el contenido."
+                        mensaje = "Matriz reducida; contenido exterior recortado."
                         cambios_pendientes = True
-                    elif pygame.Rect(12, yBase + 42, anchoPanel - 24, 36).collidepoint(evento.pos) and tamaño < 100:
-                        tamaño += 10
+                    elif pygame.Rect(98, yBase, 80, 36).collidepoint(evento.pos) and tamaño < 100:
+                        tamaño = min(100, tamaño + 10)
                         matriz = redimensionar_matriz(matriz, tamaño)
                         recortar_estados(matriz, tamaño)
                         ventana, texturas = cambiar_tamaño_ventana(tamaño)
                         mensaje = "Matriz ampliada conservando el contenido."
                         cambios_pendientes = True
-                    elif pygame.Rect(12, yBase + 84, anchoPanel - 24, 36).collidepoint(evento.pos):
+                    elif pygame.Rect(12, yBase + 42, anchoPanel - 24, 36).collidepoint(evento.pos):
                         matriz = crear_matriz(tamaño)
                         edad_fuego.clear()
                         direccion_animales.clear()
                         fuego_sobre_tierra.clear()
                         mensaje = "Mapa limpiado."
                         cambios_pendientes = True
-                    elif pygame.Rect(12, yBase + 128, anchoPanel - 24, 36).collidepoint(evento.pos):
+                    elif pygame.Rect(12, yBase + 84, anchoPanel - 24, 36).collidepoint(evento.pos):
                         pincel = pincel % 15 + 1
-                    elif yBase + 170 <= y < yBase + 206:
+                    elif pygame.Rect(12, yBase + 126, anchoPanel - 24, 36).collidepoint(evento.pos):
                         modo_rectangulo = not modo_rectangulo
                         seleccion_rect = None
                         mensaje = "Arrastra sobre la matriz para rellenar un rectángulo." if modo_rectangulo else "Modo de dibujo libre activado."
-                    elif pygame.Rect(12, yBase + 212, anchoPanel - 24, 36).collidepoint(evento.pos):
+                    elif pygame.Rect(12, yBase + 168, 80, 36).collidepoint(evento.pos):
                         try:
                             ruta = guardar_mapa(matriz, tamaño)
                             if ruta:
@@ -835,7 +851,7 @@ def ejecutar():
                                 cambios_pendientes = False
                         except Exception as error:
                             mensaje = "No se pudo guardar: " + str(error)[:35]
-                    elif pygame.Rect(12, yBase + 254, anchoPanel - 24, 36).collidepoint(evento.pos):
+                    elif pygame.Rect(98, yBase + 168, 80, 36).collidepoint(evento.pos):
                         try:
                             cargado = cargar_mapa()
                             if cargado:
@@ -853,7 +869,7 @@ def ejecutar():
                                 mensaje = "Mapa cargado correctamente."
                         except Exception as error:
                             mensaje = "Mapa inválido: " + str(error)[:35]
-                    elif pygame.Rect(12, yBase + 296, anchoPanel - 24, 36).collidepoint(evento.pos):
+                    elif pygame.Rect(12, yBase + 210, 80, 36).collidepoint(evento.pos):
                         import tkinter as tk
                         from tkinter import simpledialog
                         raiz = tk.Tk()
@@ -861,15 +877,17 @@ def ejecutar():
                         nuevo = simpledialog.askinteger("Tamaño", "Indica N (20 a 100):", initialvalue=tamaño, minvalue=20, maxvalue=100, parent=raiz)
                         raiz.destroy()
                         if nuevo is not None:
+                            tamaño_anterior = tamaño
                             tamaño = nuevo
                             matriz = redimensionar_matriz(matriz, tamaño)
                             recortar_estados(matriz, tamaño)
                             ventana, texturas = cambiar_tamaño_ventana(tamaño)
-                            mensaje = "Tamaño actualizado; contenido conservado."
+                            mensaje = ("Tamaño actualizado; contenido exterior recortado." if tamaño < tamaño_anterior
+                                       else "Tamaño actualizado; contenido conservado.")
                             cambios_pendientes = True
-                    elif pygame.Rect(12, yBase + 338, anchoPanel - 24, 36).collidepoint(evento.pos):
+                    elif pygame.Rect(98, yBase + 210, 80, 36).collidepoint(evento.pos):
                         simulacion_pausada = not simulacion_pausada
-                    elif pygame.Rect(12, yBase + 380, anchoPanel - 24, 36).collidepoint(evento.pos):
+                    elif pygame.Rect(12, yBase + 252, anchoPanel - 24, 36).collidepoint(evento.pos):
                         seleccionado = 0
 
                 elif evento.button == 1:
@@ -928,8 +946,10 @@ def ejecutar():
                 toca_crecer = acumulador_crecimiento >= intervalo_crecimiento
                 if toca_crecer:
                     acumulador_crecimiento -= intervalo_crecimiento
-                matriz = actualizar_matriz(matriz, tamaño, permitir_crecimiento=toca_crecer)
-                cambios_pendientes = True
+                nueva = actualizar_matriz(matriz, tamaño, permitir_crecimiento=toca_crecer)
+                if nueva != matriz:
+                    cambios_pendientes = True
+                matriz = nueva
 
         tiempo_anim += dt
         if tiempo_anim >= intervalo_anim:
